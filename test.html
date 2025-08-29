@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BFHL API Tester</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 20px;
+            background-color: #f5f5f5;
+        }
+        .container {
+            background: white;
+            padding: 30px;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        h1 {
+            color: #333;
+            text-align: center;
+            margin-bottom: 30px;
+        }
+        .form-group {
+            margin-bottom: 20px;
+        }
+        label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: bold;
+            color: #555;
+        }
+        input[type="text"] {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            font-size: 16px;
+        }
+        button {
+            background-color: #007bff;
+            color: white;
+            padding: 12px 24px;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 16px;
+            width: 100%;
+        }
+        button:hover {
+            background-color: #0056b3;
+        }
+        button:disabled {
+            background-color: #ccc;
+            cursor: not-allowed;
+        }
+        .result {
+            margin-top: 20px;
+            padding: 20px;
+            background-color: #f8f9fa;
+            border-radius: 5px;
+            border-left: 4px solid #007bff;
+        }
+        .error {
+            border-left-color: #dc3545;
+            background-color: #f8d7da;
+        }
+        .success {
+            border-left-color: #28a745;
+            background-color: #d4edda;
+        }
+        pre {
+            background-color: #f1f1f1;
+            padding: 15px;
+            border-radius: 5px;
+            overflow-x: auto;
+            white-space: pre-wrap;
+        }
+        .example {
+            background-color: #e7f3ff;
+            padding: 15px;
+            border-radius: 5px;
+            margin-bottom: 20px;
+        }
+        .example h3 {
+            margin-top: 0;
+            color: #0056b3;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🚀 BFHL API Tester</h1>
+        
+        <div class="example">
+            <h3>📋 Example Test Cases</h3>
+            <p><strong>Test Case A:</strong> <code>["a", "1", "334", "4", "R", "$"]</code></p>
+            <p><strong>Test Case B:</strong> <code>["2", "a", "y", "4", "&", "-", "*", "5", "92", "b"]</code></p>
+            <p><strong>Test Case C:</strong> <code>["A", "ABcD", "DOE"]</code></p>
+        </div>
+
+        <div class="form-group">
+            <label for="apiUrl">API Endpoint URL:</label>
+            <input type="text" id="apiUrl" placeholder="https://your-api.vercel.app/bfhl" value="">
+        </div>
+
+        <div class="form-group">
+            <label for="inputData">Input Array (JSON format):</label>
+            <input type="text" id="inputData" placeholder='["a", "1", "334", "4", "R", "$"]' value='["a", "1", "334", "4", "R", "$"]'>
+        </div>
+
+        <button onclick="testAPI()" id="testBtn">🧪 Test API</button>
+
+        <div id="result" class="result" style="display: none;"></div>
+    </div>
+
+    <script>
+        // Set default API URL (update this with your deployed URL)
+        document.getElementById('apiUrl').value = 'https://your-api.vercel.app/bfhl';
+
+        async function testAPI() {
+            const apiUrl = document.getElementById('apiUrl').value.trim();
+            const inputData = document.getElementById('inputData').value.trim();
+            const resultDiv = document.getElementById('result');
+            const testBtn = document.getElementById('testBtn');
+
+            if (!apiUrl || !inputData) {
+                showResult('Please fill in both API URL and input data.', 'error');
+                return;
+            }
+
+            try {
+                // Parse input data
+                const data = JSON.parse(inputData);
+                
+                // Validate it's an array
+                if (!Array.isArray(data)) {
+                    showResult('Input data must be a valid JSON array.', 'error');
+                    return;
+                }
+
+                testBtn.disabled = true;
+                testBtn.textContent = '⏳ Testing...';
+
+                // Make API call
+                const response = await fetch(apiUrl, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({ data: data })
+                });
+
+                const responseData = await response.json();
+
+                if (response.ok) {
+                    showResult(`
+                        <h3>✅ API Test Successful!</h3>
+                        <p><strong>Status Code:</strong> ${response.status}</p>
+                        <p><strong>Response:</strong></p>
+                        <pre>${JSON.stringify(responseData, null, 2)}</pre>
+                    `, 'success');
+                } else {
+                    showResult(`
+                        <h3>❌ API Test Failed</h3>
+                        <p><strong>Status Code:</strong> ${response.status}</p>
+                        <p><strong>Error Response:</strong></p>
+                        <pre>${JSON.stringify(responseData, null, 2)}</pre>
+                    `, 'error');
+                }
+
+            } catch (error) {
+                if (error.name === 'SyntaxError') {
+                    showResult('Invalid JSON format in input data. Please check your syntax.', 'error');
+                } else if (error.name === 'TypeError' && error.message.includes('fetch')) {
+                    showResult('Network error. Please check your API URL and internet connection.', 'error');
+                } else {
+                    showResult(`Error: ${error.message}`, 'error');
+                }
+            } finally {
+                testBtn.disabled = false;
+                testBtn.textContent = '🧪 Test API';
+            }
+        }
+
+        function showResult(message, type) {
+            const resultDiv = document.getElementById('result');
+            resultDiv.innerHTML = message;
+            resultDiv.className = `result ${type}`;
+            resultDiv.style.display = 'block';
+        }
+
+        // Quick test buttons for examples
+        function quickTest(example) {
+            document.getElementById('inputData').value = JSON.stringify(example);
+            testAPI();
+        }
+    </script>
+</body>
+</html>
